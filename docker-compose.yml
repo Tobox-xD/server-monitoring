@@ -1,0 +1,28 @@
+services:
+  server-monitoring:
+    image: ghcr.io/tobox-xd/server-monitoring:latest
+    container_name: server-monitoring
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      # Bind ONLY to the VPS Tailscale IP — never expose on 0.0.0.0
+      - "${TAILSCALE_IP:?Set TAILSCALE_IP in .env}:${PORT:-3000}:3000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Mount /opt at the exact same path so relative Compose bind mounts resolve properly on the host
+      - /opt:/opt
+      # Read-only host proc & rootfs for accurate host CPU, RAM, Swap, and Disk metrics
+      - /proc:/host/proc:ro
+      - /:/host/rootfs:ro
+      # Persistent alert settings
+      - ./data:/app/data
+    networks:
+      - default
+      - notify-net
+
+networks:
+  default:
+  notify-net:
+    external: true
+    name: telegram-notifier_notify-net
